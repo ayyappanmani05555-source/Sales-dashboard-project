@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DataPulse AI — Dynamic Data Analytics Dashboard</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- PapaParse for CSV parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  
+  <!-- SheetJS for Excel XLSX parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <!-- Main Styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-chart-line"></i>
+        </div>
+        <div class="brand-text">
+          <h2>DataPulse <span>AI</span></h2>
+          <p>Analytics Engine</p>
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <span class="nav-label">Navigation</span>
+        <nav class="nav-menu">
+          <a href="#overview" class="nav-item active" data-tab="overview">
+            <i class="fa-solid fa-house-chart"></i> Overview & KPIs
+          </a>
+          <a href="#visual studio" class="nav-item" data-tab="visualizer">
+            <i class="fa-solid fa-chart-pie"></i> Visual Studio
+          </a>
+          <a href="#insights" class="nav-item" data-tab="insights">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> AI Insights
+          </a>
+          <a href="#explorer" class="nav-item" data-tab="explorer">
+            <i class="fa-solid fa-table-cells"></i> Data Explorer
+          </a>
+          <a href="#pivot" class="nav-item" data-tab="pivot">
+            <i class="fa-solid fa-cubes"></i> Pivot Aggregation
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <span class="nav-label">Data Sources</span>
+        <div class="dataset-presets">
+          <label>Load Preset Dataset:</label>
+          <select id="presetSelect" class="styled-select">
+            <option value="sales">📊 Sales & Revenue (2025-2026)</option>
+            <option value="ecommerce">🛍️ E-Commerce Customers</option>
+            <option value="cloud">⚡ Cloud Performance Metrics</option>
+          </select>
+        </div>
+
+        <button id="openUploadBtn" class="btn btn-primary full-width mt-3">
+          <i class="fa-solid fa-cloud-arrow-up"></i> Upload Dataset
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="dataset-badge" id="activeDatasetBadge">
+          <i class="fa-solid fa-file-csv"></i> <span id="badgeFilename">sales_analytics.csv</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Header Bar -->
+      <header class="top-header">
+        <div class="header-left">
+          <h1 id="pageTitle">Analytics Overview</h1>
+          <p class="text-muted" id="pageSubtitle">Real-time dynamic data visualization & statistical analysis</p>
+        </div>
+
+        <div class="header-right">
+          <div class="quick-info">
+            <span class="info-pill"><i class="fa-solid fa-list-ol"></i> <strong id="totalRowsBadge">0</strong> Rows</span>
+            <span class="info-pill"><i class="fa-solid fa-columns"></i> <strong id="totalColsBadge">0</strong> Cols</span>
+          </div>
+
+          <div class="header-actions">
+            <button id="exportCsvBtn" class="btn btn-secondary" title="Export Filtered CSV">
+              <i class="fa-solid fa-download"></i> Export Data
+            </button>
+            <button id="printReportBtn" class="btn btn-secondary" title="Print / Save PDF Report">
+              <i class="fa-solid fa-print"></i> Report
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Drag & Drop Uploader Banner (Hidden by default or shown on upload click) -->
+      <div id="uploadContainer" class="upload-container card">
+        <div class="upload-dropzone" id="dropzone">
+          <div class="upload-icon">
+            <i class="fa-solid fa-file-excel"></i>
+            <i class="fa-solid fa-file-csv"></i>
+            <i class="fa-solid fa-file-code"></i>
+          </div>
+          <h3>Drag & Drop your Dataset here</h3>
+          <p class="text-muted">Supports <strong>CSV, Excel (.xlsx, .xls)</strong> and <strong>JSON</strong> files</p>
+          <div class="upload-divider"><span>OR</span></div>
+          <label for="fileInput" class="btn btn-primary">
+            <i class="fa-solid fa-folder-open"></i> Browse Files
+          </label>
+          <input type="file" id="fileInput" accept=".csv, .json, .xlsx, .xls" hidden>
+        </div>
+        <div class="upload-close-btn" id="closeUploadBtn">&times;</div>
+      </div>
+
+      <!-- Tab 1: Overview & KPIs -->
+      <section id="tab-overview" class="tab-content active">
+        <!-- Summary Metric Cards Grid -->
+        <div class="kpi-grid" id="kpiGrid">
+          <!-- Dynamic KPI Cards will be populated here -->
+        </div>
+
+        <!-- Quick Visualizations Grid -->
+        <div class="dashboard-grid mt-4">
+          <div class="card chart-card flex-2">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-chart-column"></i> Key Column Distribution
+              </div>
+              <div class="card-controls">
+                <select id="quickChartColSelect" class="styled-select select-sm"></select>
+              </div>
+            </div>
+            <div class="card-body chart-wrapper">
+              <canvas id="overviewPrimaryChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card chart-card flex-1">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-chart-pie"></i> Category Breakdown
+              </div>
+            </div>
+            <div class="card-body chart-wrapper">
+              <canvas id="overviewSecondaryChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Correlation & Statistical Summary Cards -->
+        <div class="dashboard-grid mt-4">
+          <div class="card flex-1">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-calculator"></i> Statistical Summary</div>
+            </div>
+            <div class="card-body table-responsive">
+              <table class="styled-table compact" id="summaryStatsTable">
+                <thead>
+                  <tr>
+                    <th>Column</th>
+                    <th>Mean</th>
+                    <th>Median</th>
+                    <th>Min</th>
+                    <th>Max</th>
+                    <th>Std Dev</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Visual Studio (Custom Chart Builder) -->
+      <section id="tab-visualizer" class="tab-content">
+        <div class="visualizer-layout">
+          <!-- Controls Panel -->
+          <div class="card visualizer-controls">
+            <h3 class="controls-title"><i class="fa-solid fa-sliders"></i> Chart Configuration</h3>
+            
+            <div class="control-group">
+              <label>Chart Type</label>
+              <div class="chart-type-selector" id="chartTypeSelector">
+                <button class="chart-type-btn active" data-type="bar" title="Bar Chart"><i class="fa-solid fa-chart-bar"></i> Bar</button>
+                <button class="chart-type-btn" data-type="line" title="Line Chart"><i class="fa-solid fa-chart-line"></i> Line</button>
+                <button class="chart-type-btn" data-type="doughnut" title="Donut Chart"><i class="fa-solid fa-circle-notch"></i> Donut</button>
+                <button class="chart-type-btn" data-type="pie" title="Pie Chart"><i class="fa-solid fa-chart-pie"></i> Pie</button>
+                <button class="chart-type-btn" data-type="scatter" title="Scatter Plot"><i class="fa-solid fa-braille"></i> Scatter</button>
+                <button class="chart-type-btn" data-type="radar" title="Radar Chart"><i class="fa-solid fa-draw-polygon"></i> Radar</button>
+              </div>
+            </div>
+
+            <div class="control-group mt-3">
+              <label for="xAxisSelect">X-Axis (Dimension / Category)</label>
+              <select id="xAxisSelect" class="styled-select full-width"></select>
+            </div>
+
+            <div class="control-group mt-3">
+              <label for="yAxisSelect">Y-Axis (Metric / Value)</label>
+              <select id="yAxisSelect" class="styled-select full-width"></select>
+            </div>
+
+            <div class="control-group mt-3">
+              <label for="aggregationSelect">Aggregation Function</label>
+              <select id="aggregationSelect" class="styled-select full-width">
+                <option value="sum">Sum</option>
+                <option value="avg">Average (Mean)</option>
+                <option value="count">Record Count</option>
+                <option value="min">Minimum Value</option>
+                <option value="max">Maximum Value</option>
+              </select>
+            </div>
+
+            <div class="control-group mt-3">
+              <label for="groupBySelect">Color / Group By (Optional)</label>
+              <select id="groupBySelect" class="styled-select full-width">
+                <option value="">-- None --</option>
+              </select>
+            </div>
+
+            <button id="renderChartBtn" class="btn btn-primary full-width mt-4">
+              <i class="fa-solid fa-rotate"></i> Update Chart
+            </button>
+          </div>
+
+          <!-- Studio Canvas Area -->
+          <div class="card visualizer-canvas-card">
+            <div class="card-header">
+              <div class="card-title" id="studioChartTitle">
+                <i class="fa-solid fa-chart-area"></i> Custom Interactive Visualizer
+              </div>
+              <div class="card-controls">
+                <button id="downloadChartImgBtn" class="btn btn-sm btn-secondary" title="Download Image">
+                  <i class="fa-solid fa-camera"></i> Save Chart
+                </button>
+              </div>
+            </div>
+            <div class="card-body studio-chart-wrapper">
+              <canvas id="studioChartCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: AI Insights -->
+      <section id="tab-insights" class="tab-content">
+        <div class="insights-header-banner card">
+          <div class="banner-icon"><i class="fa-solid fa-brain"></i></div>
+          <div class="banner-text">
+            <h2>Automated Data Intelligence & Insights</h2>
+            <p>Smart statistical highlights, column distributions, correlations, and outliers derived from your dataset.</p>
+          </div>
+        </div>
+
+        <div class="insights-grid mt-4" id="aiInsightsContainer">
+          <!-- Dynamic AI Insights cards rendered here -->
+        </div>
+      </section>
+
+      <!-- Tab 4: Data Explorer & Table -->
+      <section id="tab-explorer" class="tab-content">
+        <div class="card">
+          <div class="card-header flex-wrap gap-2">
+            <div class="search-box flex-1">
+              <i class="fa-solid fa-magnifying-glass search-icon"></i>
+              <input type="text" id="globalSearchInput" placeholder="Search across all columns..." class="styled-input">
+            </div>
+
+            <div class="explorer-filter-controls">
+              <select id="filterColumnSelect" class="styled-select select-sm">
+                <option value="">All Columns</option>
+              </select>
+              <input type="text" id="filterValueInput" placeholder="Filter value..." class="styled-input input-sm">
+              <span class="rows-per-page">
+                Rows:
+                <select id="rowsPerPageSelect" class="styled-select select-sm">
+                  <option value="10">10</option>
+                  <option value="25" selected>25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+              </span>
+            </div>
+          </div>
+
+          <div class="card-body table-responsive">
+            <table class="styled-table data-table" id="mainDataTable">
+              <thead id="tableHeader"></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="card-footer pagination-bar">
+            <div class="pagination-info" id="paginationInfo">Showing 0 to 0 of 0 entries</div>
+            <div class="pagination-controls" id="paginationControls"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 5: Pivot Aggregation -->
+      <section id="tab-pivot" class="tab-content">
+        <div class="pivot-layout">
+          <div class="card pivot-controls-card">
+            <h3><i class="fa-solid fa-table-list"></i> Pivot Table Config</h3>
+            <div class="control-group mt-3">
+              <label>Row Dimension</label>
+              <select id="pivotRowSelect" class="styled-select full-width"></select>
+            </div>
+            <div class="control-group mt-3">
+              <label>Column Dimension</label>
+              <select id="pivotColSelect" class="styled-select full-width"></select>
+            </div>
+            <div class="control-group mt-3">
+              <label>Value Metric</label>
+              <select id="pivotValSelect" class="styled-select full-width"></select>
+            </div>
+            <div class="control-group mt-3">
+              <label>Aggregation</label>
+              <select id="pivotAggSelect" class="styled-select full-width">
+                <option value="sum">Sum</option>
+                <option value="avg">Average</option>
+                <option value="count">Count</option>
+              </select>
+            </div>
+            <button id="generatePivotBtn" class="btn btn-primary full-width mt-4">Generate Pivot</button>
+          </div>
+
+          <div class="card pivot-results-card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-border-all"></i> Pivot Result Matrix</div>
+            </div>
+            <div class="card-body table-responsive">
+              <table class="styled-table pivot-table" id="pivotMatrixTable">
+                <thead id="pivotTableHeader"></thead>
+                <tbody id="pivotTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Scripts -->
+  <script src="sample_datasets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
